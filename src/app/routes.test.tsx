@@ -420,6 +420,66 @@ describe('6-16 Access + Refresh Token', () => {
   })
 })
 
+describe('6-20 IDOR', () => {
+  it('공격/방어 토글: 옆 학번은 검사가 없으면 새고, 검사를 켜면 403, 404를 고르면 404', () => {
+    renderAt('/w6/idor/1')
+    fireEvent.click(screen.getByRole('button', { name: '직접 해보기' }))
+    expect(screen.getByText('200 · 남의 성적이 보인다 (IDOR)')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '소유권 검사 끔' }))
+    expect(screen.getByText('403 · 소유권 검사로 막힘')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '실패 시 404' }))
+    expect(screen.getByText('404 · 소유권 검사로 막힘')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '내 학번' }))
+    expect(screen.getByText('200 · 자기 성적')).toBeInTheDocument()
+    // 주소창: 숫자 7자리가 아니면 요청 버튼이 꺼진다
+    const input = screen.getByLabelText('가짜 주소창')
+    fireEvent.change(input, { target: { value: '20260' } })
+    expect(screen.getByRole('button', { name: '이 주소로 요청' })).toBeDisabled()
+    fireEvent.change(input, { target: { value: '2026099' } })
+    fireEvent.click(screen.getByRole('button', { name: '이 주소로 요청' }))
+    expect(screen.getByText('404 · 그런 성적이 없음')).toBeInTheDocument()
+  })
+})
+
+describe('6-21~6-23 공격 실습 직접 해보기', () => {
+  it('XSS: 처음엔 실행됨, 이스케이프를 켜면 글자로, CSP만 켜면 차단 — 입력은 글자로만 보인다', () => {
+    renderAt('/w6/xss/1')
+    fireEvent.click(screen.getByRole('button', { name: '직접 해보기' }))
+    expect(screen.getByText('실행됨 → 공격자 코드가 돈다')).toBeInTheDocument()
+    // 댓글이 실제 <img>로 들어가지 않았다
+    expect(document.querySelector('img[src="x"]')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '출력 이스케이프' }))
+    expect(screen.getByText('글자로만 표시')).toBeInTheDocument()
+    expect(screen.getByText(/^&lt;img src=x onerror=/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '출력 이스케이프' }))
+    fireEvent.click(screen.getByRole('button', { name: "CSP: script-src 'self'" }))
+    expect(screen.getByText('CSP가 차단 → 실행 ✕')).toBeInTheDocument()
+  })
+
+  it('CSRF: 방어 없음 → 송금, SameSite=Lax → 막힘, Bearer → 막힘', () => {
+    renderAt('/w6/csrf/1')
+    fireEvent.click(screen.getByRole('button', { name: '직접 해보기' }))
+    expect(screen.getByText('200 · 위조 송금 처리됨')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Lax' }))
+    expect(screen.getByText('401 · 위조 송금 막힘')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'None' }))
+    fireEvent.click(screen.getByRole('button', { name: 'CSRF 토큰 요구' }))
+    expect(screen.getByText('403 · 위조 송금 막힘')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Bearer 헤더' }))
+    expect(screen.getByText('401 · 위조 송금 막힘')).toBeInTheDocument()
+  })
+
+  it("SQL Injection: admin' --는 이어 붙이면 admin으로, 바인딩하면 실패", () => {
+    renderAt('/w6/sql-injection/1')
+    fireEvent.click(screen.getByRole('button', { name: '직접 해보기' }))
+    expect(screen.getByText('200 · 비밀번호 검사 없이 admin 계정으로 로그인')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '파라미터 바인딩' }))
+    expect(screen.getByText('401 · 그런 id 없음 → 로그인 실패')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '정상 로그인' }))
+    expect(screen.getByText('200 · kim 계정으로 로그인')).toBeInTheDocument()
+  })
+})
+
 describe('3-4 직접 해보기', () => {
   it('SYN 손실을 켜면 이벤트 로그에 재전송이 기록된다', () => {
     renderAt('/w3/handshake/1')

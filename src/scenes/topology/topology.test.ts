@@ -267,6 +267,48 @@ describe('6-19 API Key와 인가 모델 장면', () => {
   })
 })
 
+describe('6-20 IDOR 장면', () => {
+  it('응답은 idor.ts의 requestGrades 결과와 같고, 검사가 없을 때만 남의 성적이 샌다', async () => {
+    const { idor } = await import('../../content/w6/idor')
+    const res = (i: number) =>
+      (idor.phases[i].state as TopologyState).beats.flatMap((b) => (b.kind === 'flow' && b.id.endsWith('-res') ? [`${b.label} ${b.detail}`] : []))
+    expect(res(0)).toEqual(['200 OK {"student": "김인천", "NET301": "A+", "AI201": "B0"}'])
+    expect(res(1)).toEqual(['200 OK {"student": "이송도", "NET301": "B+", …}'])
+    expect(res(2)).toEqual(['403 {"detail": "forbidden"}'])
+    expect(res(3).map((r) => r.split(' ')[0])).toEqual(['404', '404'])
+    expect(res(4).map((r) => r.split(' ')[0])).toEqual(['404', '200', '403'])
+  })
+})
+
+describe('6-21~6-23 공격 실습 장면', () => {
+  const tagTexts = (st: TopologyState) => st.beats.flatMap((b) => (b.kind === 'tags' ? b.tags.map((t) => t.text) : []))
+  const flowIds = (st: TopologyState) => st.beats.flatMap((b) => (b.kind === 'flow' ? [b.id] : []))
+
+  it('XSS: 방어가 없을 때만 토큰이 evil로 가고, 이스케이프 · CSP 장면에서는 전송이 없다', async () => {
+    const { xss } = await import('../../content/w6/xss')
+    const st = (i: number) => xss.phases[i].state as TopologyState
+    expect(flowIds(st(1))).toContain('view-steal')
+    expect(flowIds(st(2))).not.toContain('view-steal')
+    expect(tagTexts(st(2))).toContain('글자로만 표시')
+    expect(flowIds(st(3))).not.toContain('view-steal')
+    expect(tagTexts(st(3))).toContain('인라인 스크립트 차단 → 실행 ✕')
+  })
+
+  it('CSRF: 방어 없음만 송금, SameSite · 토큰 · Bearer는 막힌다 (csrf.ts 결과)', async () => {
+    const { csrf } = await import('../../content/w6/csrf')
+    const res = (i: number) => (csrf.phases[i].state as TopologyState).beats.flatMap((b) => (b.kind === 'flow' && b.id === 'atk-res' ? [b.label] : []))
+    expect([1, 2, 3, 4].map((i) => res(i)[0])).toEqual(['200 OK', '401', '403', '401'])
+  })
+
+  it("SQL Injection: admin' --는 이어 붙이면 우회, 바인딩하면 401 (sqli.ts 결과)", async () => {
+    const { sqlInjection } = await import('../../content/w6/sql-injection')
+    const st = (i: number) => sqlInjection.phases[i].state as TopologyState
+    expect(tagTexts(st(1))).toContain('비밀번호 없이 admin 계정으로 로그인')
+    const res = st(2).beats.find((b) => b.kind === 'flow' && b.id === 'run-res')
+    expect(res?.kind === 'flow' && res.label).toBe('401')
+  })
+})
+
 describe('6-15 JWT 검증 순서 장면', () => {
   it('Phase마다 멈추는 검문소가 jwt.ts의 verifyPipeline 결과와 같다', async () => {
     const { jwtVerify } = await import('../../content/w6/jwt-verify')

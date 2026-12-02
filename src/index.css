@@ -69,8 +69,10 @@ body {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  height: 32px;
-  padding: 0 12px;
+  min-height: 32px;
+  padding: 4px 12px;
+  line-height: 1.25;
+  text-align: center;
   border: 1.3px solid var(--color-ink-2);
   border-radius: 9px;
   background: var(--color-card);

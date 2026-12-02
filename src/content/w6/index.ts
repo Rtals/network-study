@@ -11,6 +11,10 @@ import { accessRefresh } from './access-refresh'
 import { tokenStorage } from './token-storage'
 import { oauthPkce } from './oauth-pkce'
 import { apikeyAuthz } from './apikey-authz'
+import { idor } from './idor'
+import { xss } from './xss'
+import { csrf } from './csrf'
+import { sqlInjection } from './sql-injection'
 import { loginFlow } from './login-flow'
 import { mfaOtp } from './mfa-otp'
 import { passwordStorage } from './password-storage'
@@ -27,5 +31,5 @@ export const w6: Week = {
   question: 'Week 5의 API는 누구든 호출할 수 있었다 → 누가, 어떤 통로로, 무엇을 하는지 통제한다',
   objectives: [],
   source: 'Week06_Authentication_Web_Security_Revised.pdf',
-  steps: [securityMap, httpVsHttps, symmetricPublicKey, hashSignature, certificateChain, tlsHandshake, tlsLimits, authnAuthz, mfaOtp, passwordStorage, loginFlow, cookieSession, cookieAttributes, jwtAnatomy, jwtVerify, accessRefresh, tokenStorage, oauthPkce, apikeyAuthz],
+  steps: [securityMap, httpVsHttps, symmetricPublicKey, hashSignature, certificateChain, tlsHandshake, tlsLimits, authnAuthz, mfaOtp, passwordStorage, loginFlow, cookieSession, cookieAttributes, jwtAnatomy, jwtVerify, accessRefresh, tokenStorage, oauthPkce, apikeyAuthz, idor, xss, csrf, sqlInjection],
 }
