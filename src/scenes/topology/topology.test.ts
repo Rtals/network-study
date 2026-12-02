@@ -309,6 +309,27 @@ describe('6-21~6-23 공격 실습 장면', () => {
   })
 })
 
+describe('6-24 Rate Limiting · 6-25 헤더와 Secret 장면', () => {
+  it('6-24: 6번째 시도는 429 + Retry-After 60, 영구 잠금이면 진짜 사용자도 403 (ratelimit.ts 결과)', async () => {
+    const { rateLimit } = await import('../../content/w6/rate-limit')
+    const flows = (i: number) => (rateLimit.phases[i].state as TopologyState).beats.flatMap((b) => (b.kind === 'flow' ? [b] : []))
+    expect(flows(2).find((f) => f.id === 'six-res')).toMatchObject({ label: '429', detail: 'Retry-After: 60' })
+    expect(flows(4).find((f) => f.id === 'v-locked')?.label).toBe('403')
+    expect(flows(4).some((f) => f.id === 'alert')).toBe(true)
+  })
+
+  it('6-25: 환경 변수 장면에서는 push에 .env가 없고 봇이 가져갈 비밀이 없다', async () => {
+    const { headersSecrets } = await import('../../content/w6/headers-secrets')
+    const st = (i: number) => headersSecrets.phases[i].state as TopologyState
+    const texts = st(6).beats.flatMap((b) => (b.kind === 'tags' ? b.tags.map((t) => t.text) : b.kind === 'flow' ? [b.detail ?? ''] : []))
+    expect(texts).toContain('.env 없음')
+    expect(texts).toContain('가져갈 비밀이 없다')
+    // 1단계: 보안 헤더 6개
+    const six = st(0).beats.find((b) => b.kind === 'tags' && b.id === 'six')
+    expect(six?.kind === 'tags' && six.tags.length).toBe(6)
+  })
+})
+
 describe('6-15 JWT 검증 순서 장면', () => {
   it('Phase마다 멈추는 검문소가 jwt.ts의 verifyPipeline 결과와 같다', async () => {
     const { jwtVerify } = await import('../../content/w6/jwt-verify')

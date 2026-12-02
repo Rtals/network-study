@@ -9,6 +9,7 @@ import { JwtSandbox } from './jwt/JwtSandbox'
 import { IdorSandbox } from './idor/IdorSandbox'
 import { JwtVerifySandbox } from './jwtverify/JwtVerifySandbox'
 import { PasswordSandbox } from './password/PasswordSandbox'
+import { RateLimitSandbox } from './ratelimit/RateLimitSandbox'
 import { SqliSandbox } from './sqli/SqliSandbox'
 import { TokenSandbox } from './tokens/TokenSandbox'
 import { TotpSandbox } from './totp/TotpSandbox'
@@ -30,4 +31,5 @@ export const sandboxRegistry: Record<string, ComponentType> = {
   'w6/xss': XssSandbox,
   'w6/csrf': CsrfSandbox,
   'w6/sql-injection': SqliSandbox,
+  'w6/rate-limit': RateLimitSandbox,
 }

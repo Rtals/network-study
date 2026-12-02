@@ -170,8 +170,8 @@ Phase 목록은 초안이다. 구현 전에 해당 페이지를 다시 읽고 Ph
 | 6-21 | 공격 실습 ② XSS | 40 | topology 💡 | 마법 쪽지(댓글로 심기) → 코드로 실행(토큰 유출) → 출력 이스케이프 → CSP → 근본 대책(HttpOnly는 피해 축소) · 쉬운 설명: 마법 쪽지 | 🧪 공격/방어 토글: 댓글 · 이스케이프 · CSP (가짜 시뮬레이션) |
 | 6-22 | 공격 실습 ③ CSRF | 41 | topology 💡 | 로그인(쿠키 저장) → 위조 요청(2~4 · 자동 첨부로 송금) → SameSite → CSRF 토큰 → Bearer 헤더 · 쉬운 설명: 위조된 송금 요청서 | 🧪 공격/방어 토글: 인증 방식 · SameSite · CSRF 토큰 (가짜 시뮬레이션) |
 | 6-23 | 공격 실습 ④ SQL Injection | 42 | topology 💡 | 이어 붙이기 → `admin' --`(비밀번호 검사 사라짐) → 파라미터 바인딩 → 같은 뿌리(Command · Prompt Injection) · 쉬운 설명: 주문서 빈칸 | 🧪 공격/방어 토글: 로그인 폼 · 이어 붙이기/바인딩 (가짜 해석기) |
-| 6-24 | 무차별 대입과 Rate Limiting | 43 | chart | 공격 4종 → 시도 횟수 그래프 → Rate Limit(429 + Retry-After) → 영구 잠금의 함정 | 🧪 시도 횟수 슬라이더 |
-| 6-25 | 보안 응답 헤더와 Secret 관리 | 44–45 | anatomy | 응답 헤더 해부(HSTS·CSP·nosniff·frame-ancestors·Referrer·Cache) → 코드에 비밀을 넣으면? → 환경 변수 · 폐기·재발급 | |
+| 6-24 | 무차별 대입과 Rate Limiting | 43 | topology | 무료 확인기 → 공격 4종 → Rate Limit(429 + Retry-After) → 방어 조합(지연 · MFA · 유출 비밀번호 대조) → 잠금의 함정(영구 vs 시간 기반 + 알림) | 🧪 시도 횟수 슬라이더: Rate Limit · 잠금 정책 · 전부 시도하는 시간 |
+| 6-25 | 보안 응답 헤더와 Secret 관리 | 44–45 | topology | 헤더로 지시 → HSTS · CSP → nosniff · frame-ancestors → Referrer · Cache → 어디서 붙이나(Nginx · curl · Report-Only) → 코드에 비밀 → 환경 변수 → 4원칙 | |
 
 **마무리**
 

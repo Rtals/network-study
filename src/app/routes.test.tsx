@@ -480,6 +480,20 @@ describe('6-21~6-23 공격 실습 직접 해보기', () => {
   })
 })
 
+describe('6-24 시도 횟수 슬라이더', () => {
+  it('Rate Limit이면 429가 섞이고, 영구 잠금이면 진짜 사용자도 막힌다', () => {
+    renderAt('/w6/rate-limit/1')
+    fireEvent.click(screen.getByRole('button', { name: '직접 해보기' }))
+    expect(screen.getByText(/HTTP\/1\.1 429 Too Many Requests/)).toBeInTheDocument()
+    expect(screen.getByText('33시간 20분')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Rate Limit \(분당 5회\)/ }))
+    expect(screen.getByText('16분 40초')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '5회 → 영구' }))
+    expect(screen.getByText('진짜 사용자도 로그인 불가 (서비스 거부)')).toBeInTheDocument()
+    expect(screen.getByText('끝까지 못 함')).toBeInTheDocument()
+  })
+})
+
 describe('3-4 직접 해보기', () => {
   it('SYN 손실을 켜면 이벤트 로그에 재전송이 기록된다', () => {
     renderAt('/w3/handshake/1')
