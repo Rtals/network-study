@@ -59,3 +59,46 @@ export const AUTH_CARDS: AuthCard[] = [
 ]
 
 export const cardById = (id: string) => AUTH_CARDS.find((c) => c.id === id)!
+
+/* ── 6-19 인가 모델 (p.38): RBAC · 소유권 다음에 ABAC · Scope ── */
+
+/** ABAC가 보는 요청 속성 (p.38 예: 학과 · 시간 · 위치 · 기기 중 위치와 시간) */
+export type AccessContext = { network: 'campus' | 'external'; inSemester: boolean }
+
+/** OAuth 권한 범위 (p.38 예) */
+export type Scope = 'grades:read' | 'grades:write'
+
+/** p.38 ABAC 예: "성적 입력은 학기 중, 교내망에서만". 조회는 이 규칙의 대상이 아니다 */
+export function abacAllows(action: AuthRequest['action'], ctx: AccessContext): { ok: boolean; reason: string } {
+  if (action !== 'write') return { ok: true, reason: '조회는 속성 제한 없음' }
+  if (ctx.network !== 'campus') return { ok: false, reason: '교내망 아님' }
+  if (!ctx.inSemester) return { ok: false, reason: '학기 중 아님' }
+  return { ok: true, reason: '학기 중 · 교내망' }
+}
+
+/** 토큰에 그 행동의 scope가 있는가 */
+export function scopeAllows(action: AuthRequest['action'], scopes: Scope[]): boolean {
+  return scopes.includes(action === 'write' ? 'grades:write' : 'grades:read')
+}
+
+/**
+ * 인가 모델을 차례로 적용한다: 인증 → RBAC · 소유권(authorize) → ABAC → Scope.
+ * 기본값은 거부, 모든 검사를 통과해야 허용 (p.38 최소 권한 원칙).
+ */
+export function authorizeWith(req: AuthRequest, o: { ctx?: AccessContext; scopes?: Scope[] } = {}): AuthResult & { model?: 'RBAC' | '소유권' | 'ABAC' | 'Scope' } {
+  const base = authorize(req)
+  if (base.status !== 200) return { ...base, model: base.stop === 'authz' ? (req.action === 'write' ? 'RBAC' : '소유권') : undefined }
+  // 모두 통과하면 마지막으로 적용한 모델을 이유로 남긴다
+  let pass: AuthResult & { model: 'RBAC' | '소유권' | 'ABAC' | 'Scope' } = { ...base, model: req.role === 'professor' ? 'RBAC' : '소유권' }
+  if (o.ctx && req.action === 'write') {
+    const a = abacAllows(req.action, o.ctx)
+    if (!a.ok) return { status: 403, stop: 'authz', reason: a.reason, model: 'ABAC' }
+    pass = { ...base, reason: `${a.reason} ✓`, model: 'ABAC' }
+  }
+  if (o.scopes) {
+    const need = req.action === 'write' ? 'grades:write' : 'grades:read'
+    if (!scopeAllows(req.action, o.scopes)) return { status: 403, stop: 'authz', reason: `${need} 없음`, model: 'Scope' }
+    pass = { ...base, reason: `${need} 있음 ✓`, model: 'Scope' }
+  }
+  return pass
+}

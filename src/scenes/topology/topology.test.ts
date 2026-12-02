@@ -252,6 +252,21 @@ describe('6-18 OAuth 2.0과 PKCE 장면', () => {
   })
 })
 
+describe('6-19 API Key와 인가 모델 장면', () => {
+  it('인가 장면의 응답 코드는 authz.ts의 authorizeWith 결과이고, 브라우저는 Proxy 장면에서 키를 보내지 않는다', async () => {
+    const { apikeyAuthz } = await import('../../content/w6/apikey-authz')
+    const flows = (i: number) => (apikeyAuthz.phases[i].state as TopologyState).beats.flatMap((b) => (b.kind === 'flow' ? [b] : []))
+    const res = (i: number) => flows(i).filter((f) => f.id.endsWith('-res')).map((f) => f.label)
+    // 5단계: 교수 남의 성적(RBAC) 200 · 학생 자기 성적 200 · 학생 남의 성적(소유권) 403
+    expect(res(4)).toEqual(['200 OK', '200 OK', '403'])
+    // 6단계: 교외망(ABAC) 403 · 교내망 200 · read scope 토큰으로 입력 403
+    expect(res(5)).toEqual(['403', '200 OK', '403'])
+    // 3단계: 브라우저 → 서버 요청엔 키가 없고, 키는 서버 → 외부 API에서만
+    expect(flows(2)[0]).toMatchObject({ path: ['browser', 'proxy'], detail: '키 없음' })
+    expect(flows(2).filter((f) => f.label === 'X-API-Key').map((f) => f.path)).toEqual([['proxy', 'ext']])
+  })
+})
+
 describe('6-15 JWT 검증 순서 장면', () => {
   it('Phase마다 멈추는 검문소가 jwt.ts의 verifyPipeline 결과와 같다', async () => {
     const { jwtVerify } = await import('../../content/w6/jwt-verify')
