@@ -233,6 +233,25 @@ describe('6-17 토큰 저장 위치 장면', () => {
   })
 })
 
+describe('6-18 OAuth 2.0과 PKCE 장면', () => {
+  it('비밀번호는 Auth Server에만 가고, 토큰은 주소창(브라우저)을 지나지 않으며, verifier 없는 교환은 거부된다', async () => {
+    const { oauthPkce } = await import('../../content/w6/oauth-pkce')
+    const flows = (i: number) => (oauthPkce.phases[i].state as TopologyState).beats.flatMap((b) => (b.kind === 'flow' ? [b] : []))
+    // 위임: 비밀번호는 나 → Auth Server로만
+    expect(flows(1)[0].path).toEqual(['me', 'auth'])
+    // Code Flow 1~7: 브라우저(me)를 지나는 것은 code까지, 토큰은 app ↔ auth 뒷단으로
+    const all = [...flows(3), ...flows(4)]
+    expect(all.map((f) => f.label.split('.')[0])).toEqual(['1', '2', '3', '4', '5', '6', '7', '200 OK'])
+    const token = all.find((f) => f.label.includes('access_token'))
+    expect(token?.path).toEqual(['auth', 'app'])
+    expect(all.filter((f) => f.path.includes('me')).every((f) => !/token/i.test(f.label + (f.detail ?? '')))).toBe(true)
+    // PKCE: 악성 앱은 verifier 없이 시도하고 거부된다
+    const pkce = flows(5)
+    expect(pkce.find((f) => f.path[0] === 'evil')?.detail).toContain('verifier 없음')
+    expect(pkce.find((f) => f.path.at(-1) === 'evil' && f.path[0] === 'auth')?.label).toBe('거부')
+  })
+})
+
 describe('6-15 JWT 검증 순서 장면', () => {
   it('Phase마다 멈추는 검문소가 jwt.ts의 verifyPipeline 결과와 같다', async () => {
     const { jwtVerify } = await import('../../content/w6/jwt-verify')
